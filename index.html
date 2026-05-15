@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dr. SG Physics Portal</title>
+    <style>
+        :root {
+            --physics-blue: #001f5c;
+            --admin-red: #c0392b;
+            --bg: #f4f7f6;
+            --delete-red: #ff4d4d;
+            --complete-green: #2ecc71;
+            --sync-purple: #8e44ad;
+            --marker-text: #ffffff;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); margin: 0; padding: 0; }
+        nav { background: white; padding: 10px 0; box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 1000; border-bottom: 3px solid var(--physics-blue); }
+        .menu-container { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; }
+        .logo-img { height: 60px; width: auto; cursor: pointer; }
+        .nav-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+        .nav-btn { background: #eee; border: 1px solid #ccc; padding: 8px 14px; cursor: pointer; border-radius: 5px; font-weight: bold; font-size: 13px; transition: 0.3s; }
+        .nav-btn:hover { background: var(--physics-blue); color: white; }
+        .admin-btn { background: var(--admin-red) !important; color: white !important; }
+
+        .container { max-width: 1200px; margin: 20px auto; padding: 20px; }
+        #lock-screen { text-align: center; padding: 60px 20px; background: white; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .view { display: none; background: white; padding: 30px; border-radius: 15px; position: relative; min-height: 400px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .active { display: block; }
+        .logout { position: absolute; top: 20px; right: 20px; color: #888; cursor: pointer; text-decoration: underline; font-size: 14px; }
+
+        /* --- MONTH CONTROLS --- */
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; background: #fff; padding: 15px; border-radius: 10px; border: 1px solid #eee; }
+        .month-display { font-size: 24px; font-weight: 800; color: var(--physics-blue); min-width: 200px; text-align: center; }
+        .month-nav-btn { background: var(--physics-blue); color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .month-nav-btn:hover { opacity: 0.9; }
+
+        .admin-section { background: #f9f9f9; padding: 20px; border-radius: 10px; margin-bottom: 25px; border-left: 5px solid var(--admin-red); }
+        .admin-box { display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end; }
+        .input-group { display: flex; flex-direction: column; gap: 5px; }
+        input, select { padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 14px; }
+        
+        .btn { border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: bold; color: white; }
+        .save-btn { background: var(--complete-green); }
+        .sync-btn { background: var(--sync-purple); width: 100%; margin-bottom: 25px; font-size: 18px; }
+
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
+        .day-label { text-align: center; font-weight: bold; background: var(--physics-blue); color: white; padding: 12px; border-radius: 8px; font-size: 12px; }
+        .day-cell { border: 2px solid #f0f0f0; min-height: 140px; padding: 10px; border-radius: 10px; background: #fff; }
+        .day-num { font-weight: 900; font-size: 16px; color: #333; margin-bottom: 10px; display: block; }
+        
+        .event { padding: 10px; font-size: 13px; border-radius: 8px; margin-bottom: 8px; color: var(--marker-text); position: relative; background: #2980b9; border-left: 5px solid var(--physics-blue); box-shadow: 0 2px 5px rgba(0,0,0,0.15); }
+        .event-time { font-weight: 800; display: block; font-size: 11px; background: rgba(0,0,0,0.2); padding: 2px 6px; border-radius: 4px; margin-bottom: 5px; width: fit-content; }
+        .event.completed { background: #95a5a6 !important; border-left-color: #7f8c8d; text-decoration: line-through; opacity: 0.8; }
+        
+        .admin-controls { position: absolute; top: 5px; right: 5px; display: none; gap: 5px; }
+        .admin-active .admin-controls { display: flex; }
+        .del-btn-small { background: var(--delete-red); color: white; border: none; border-radius: 4px; width: 22px; height: 22px; cursor: pointer; }
+        
+        .class-list-table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; }
+        .class-list-table td { padding: 15px; border-bottom: 1px solid #eee; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="menu-container">
+        <img src="logo.jpeg" alt="Logo" class="logo-img" onclick="logout()">
+        <div id="navLinks" class="nav-buttons"></div>
+    </div>
+</nav>
+
+<div class="container">
+    <div id="lock-screen">
+        <img src="logo.jpeg" alt="Logo" style="max-width:220px;">
+        <h1 style="color: var(--physics-blue); margin-top: 20px;">Dr. SG Physics Portal</h1>
+    </div>
+
+    <div id="admin" class="view">
+        <span class="logout" onclick="logout()">Exit Admin</span>
+        <button class="btn sync-btn" onclick="saveToCloud()">🌍 SYNC DATA TO CLOUD</button>
+        
+        <div class="admin-section">
+            <h3>Manage Class Groups</h3>
+            <table class="class-list-table" id="classList"></table>
+            <div class="admin-box" style="margin-top: 15px;">
+                <input type="text" id="newClassName" placeholder="Class Name">
+                <input type="text" id="newClassPass" placeholder="Set Password">
+                <button class="btn save-btn" onclick="addNewClass()">Add Group</button>
+            </div>
+        </div>
+
+        <div class="admin-section">
+            <h3>Schedule New Lecture</h3>
+            <div class="admin-box">
+                <input type="text" id="topic" placeholder="Class">
+                <select id="targetClassSelect"></select>
+                <input type="date" id="date">
+                <input type="time" id="startTime">
+                <input type="time" id="endTime">
+                <button class="btn save-btn" onclick="addEventLocal()">Add to Schedule</button>
+            </div>
+        </div>
+        
+        <!-- Admin Month Nav -->
+        <div class="calendar-header">
+            <button class="month-nav-btn" onclick="changeMonth(-1)">❮ Prev</button>
+            <div class="month-display" id="adminMonthDisplay"></div>
+            <button class="month-nav-btn" onclick="changeMonth(1)">Next ❯</button>
+        </div>
+        <div class="calendar-grid admin-active" id="adminGrid"></div>
+    </div>
+
+    <div id="classView" class="view">
+        <span class="logout" onclick="logout()">Logout</span>
+        <h2 id="classViewTitle">Schedule</h2>
+        
+        <!-- User Month Nav -->
+        <div class="calendar-header">
+            <button class="month-nav-btn" onclick="changeMonth(-1)">❮ Prev</button>
+            <div class="month-display" id="userMonthDisplay"></div>
+            <button class="month-nav-btn" onclick="changeMonth(1)">Next ❯</button>
+        </div>
+        <div class="calendar-grid" id="classGrid"></div>
+    </div>
+</div>
+
+<script>
+    window.classes = [{ id: 'c11', name: 'Class 11th', pass: '1234' }];
+    window.masterSchedule = [];
+    window.currentActiveView = '';
+
+    // TRACKING STATE
+    let displayedDate = new Date(2026, 4, 1); // Starts May 2026
+
+    function formatTime12hr(t) {
+        if(!t) return "";
+        let [h, m] = t.split(':');
+        h = parseInt(h);
+        return `${h % 12 || 12}:${m} ${h >= 12 ? 'PM' : 'AM'}`;
+    }
+
+    window.updateInterface = function() {
+        const nav = document.getElementById('navLinks');
+        const select = document.getElementById('targetClassSelect');
+        const list = document.getElementById('classList');
+        nav.innerHTML = ''; list.innerHTML = ''; select.innerHTML = '';
+
+        window.classes.forEach((c, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'nav-btn'; btn.innerText = c.name;
+            btn.onclick = () => checkPassword(c.id);
+            nav.appendChild(btn);
+
+            const row = list.insertRow();
+            row.innerHTML = `<td><b>${c.name}</b></td><td>Pass: <code>${c.pass}</code></td>
+                             <td align="right"><button class="btn" style="background:var(--delete-red); padding: 5px 10px;" onclick="deleteClass(${index})">Delete</button></td>`;
+
+            const opt = document.createElement('option');
+            opt.value = c.id; opt.innerText = c.name;
+            select.appendChild(opt);
+        });
+
+        const adminBtn = document.createElement('button');
+        adminBtn.className = 'nav-btn admin-btn'; adminBtn.innerText = 'ADMIN';
+        adminBtn.onclick = () => checkPassword('admin');
+        nav.appendChild(adminBtn);
+    };
+
+    function changeMonth(delta) {
+        displayedDate.setMonth(displayedDate.getMonth() + delta);
+        render();
+    }
+
+    function checkPassword(viewId) {
+        const target = (viewId === 'admin') ? {pass: 'Seenag@24'} : window.classes.find(c => c.id === viewId);
+        if(!target) return;
+        const pass = prompt(`Enter Password:`);
+        if (pass === target.pass) {
+            document.getElementById('lock-screen').style.display = 'none';
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            const viewName = (viewId === 'admin') ? 'admin' : 'classView';
+            document.getElementById(viewName).classList.add('active');
+            if(viewId !== 'admin') document.getElementById('classViewTitle').innerText = target.name;
+            window.currentActiveView = viewId;
+            render();
+        }
+    }
+
+    window.render = function() {
+        const gridId = (window.currentActiveView === 'admin') ? 'adminGrid' : 'classGrid';
+        const displayId = (window.currentActiveView === 'admin') ? 'adminMonthDisplay' : 'userMonthDisplay';
+        const grid = document.getElementById(gridId);
+        const display = document.getElementById(displayId);
+        if(!grid) return;
+
+        grid.innerHTML = '';
+        const monthName = displayedDate.toLocaleString('default', { month: 'long', year: 'numeric' });
+        display.innerText = monthName;
+
+        ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d => {
+            const l = document.createElement('div'); l.className='day-label'; l.innerText=d; grid.appendChild(l);
+        });
+
+        const y = displayedDate.getFullYear();
+        const m = displayedDate.getMonth();
+        const firstDay = new Date(y, m, 1).getDay();
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+        for (let p = 0; p < firstDay; p++) grid.appendChild(document.createElement('div'));
+
+        for (let i = 1; i <= daysInMonth; i++) {
+            const c = document.createElement('div'); c.className='day-cell'; c.id=`${gridId}-${y}-${m}-${i}`;
+            c.innerHTML=`<span class="day-num">${i}</span>`; grid.appendChild(c);
+        }
+
+        window.masterSchedule.forEach((item, index) => {
+            if(window.currentActiveView === 'admin' || window.currentActiveView === item.classId) {
+                const cell = document.getElementById(`${gridId}-${item.year}-${item.month}-${item.day}`);
+                if(cell) {
+                    const div = document.createElement('div');
+                    div.className = `event ${item.isCompleted ? 'completed' : ''}`;
+                    div.innerHTML = `
+                        <span class="event-time">${formatTime12hr(item.start)} - ${formatTime12hr(item.end)}</span>
+                        <b>${item.topic}</b>
+                    `;
+                    if(window.currentActiveView === 'admin') {
+                        const ctrl = document.createElement('div'); ctrl.className='admin-controls';
+                        const chk = document.createElement('input'); chk.type='checkbox'; chk.checked=item.isCompleted;
+                        chk.onchange = () => { item.isCompleted = !item.isCompleted; render(); };
+                        const del = document.createElement('button'); del.innerText='×'; del.className='del-btn-small';
+                        del.onclick = () => { window.masterSchedule.splice(index, 1); render(); };
+                        ctrl.append(chk, del); div.appendChild(ctrl);
+                    }
+                    cell.appendChild(div);
+                }
+            }
+        });
+    }
+
+    window.addEventLocal = function() {
+        const topic = document.getElementById('topic').value;
+        const dateInput = document.getElementById('date').value;
+        if(!topic || !dateInput) return alert("Enter Topic and Date.");
+        const d = new Date(dateInput);
+        window.masterSchedule.push({
+            topic, classId: document.getElementById('targetClassSelect').value,
+            year: d.getFullYear(), month: d.getMonth(), day: d.getDate(),
+            start: document.getElementById('startTime').value,
+            end: document.getElementById('endTime').value, isCompleted: false
+        });
+        render();
+    };
+
+    window.logout = () => { location.reload(); };
+</script>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAom6XiSLh5sv-72HFVHjtdCMqGSL-1MGk",
+        authDomain: "physics-2907e.firebaseapp.com",
+        databaseURL: "https://physics-2907e-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "physics-2907e",
+        storageBucket: "physics-2907e.firebasestorage.app",
+        messagingSenderId: "413070249119",
+        appId: "1:413070249119:web:bf4871182fcc063b35a6aa"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const dbRef = ref(db, 'physicsPortalData');
+
+    onValue(dbRef, (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+            window.classes = data.classes || window.classes;
+            window.masterSchedule = data.masterSchedule || [];
+            window.updateInterface();
+            window.render();
+        }
+    });
+
+    window.saveToCloud = function() {
+        set(dbRef, { classes: window.classes, masterSchedule: window.masterSchedule })
+        .then(() => alert("Synced!"))
+        .catch(e => alert("Error: " + e.message));
+    };
+
+    window.updateInterface();
+</script>
+</body>
+</html>
+Topic
